@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ルミレール 共有曲の接続確認</title>
+<style>body{font:16px/1.8 "Hiragino Sans",sans-serif;background:#05060f;color:#f2f7ff;max-width:40em;margin:0 auto;padding:24px}h1{font-size:20px}li{margin:.5em 0}.ok{color:#3dffb0}.ng{color:#ff7a90}a{color:#28d7ff}</style></head>
+<body><h1>共有曲の接続確認</h1><ol id="o"></ol><p id="e">確認中…</p><p><a href="./">ルミレールへ戻る</a></p>
+<script src="config.js"></script><script>
+(async()=>{ const C=window.LUMIRAIL||{},K=(C.key||"").trim(),F=(C.folder||"").trim(),B="https://www.googleapis.com/",o=document.getElementById("o"),P=(ok,s)=>{ const l=document.createElement("li"); l.className=ok?"ok":"ng"; l.textContent=(ok?"○ ":"× ")+s; o.append(l); };
+ const G=async(p,q,opt)=>{ try{ const r=await fetch(B+p+"?"+new URLSearchParams({...q,key:K}),opt); if(q.alt) return {s:r.status,n:(await r.arrayBuffer()).byteLength}; const j=await r.json().catch(()=>({})),e=j.error; return {s:r.status,j,why:e?((e.details||[]).map(d=>d.reason).filter(Boolean).join(",")||(e.errors||[]).map(d=>d.reason).join(",")||e.status||""):""}; }catch(x){ return {s:0,why:"通信できない、またはブラウザに拒否された"}; } };
+ if(!K){ P(false,"APIキーが設定されていません"); return; }
+ const f=await G("drive/v3/files/"+F,{fields:"name"}); P(f.s===200,"共有フォルダを開く："+(f.s===200?f.j.name:f.s+" "+f.why));
+ const l=await G("drive/v3/files",{q:"'"+F+"' in parents and trashed=false",fields:"files(id,name,size,mimeType)",orderBy:"name"}); P(l.s===200,"曲の一覧を読む："+(l.s===200?(l.j.files.length+"件 "+l.j.files.map(x=>x.name+"（"+(x.size/1e6).toFixed(1)+"MB）").join("、")):l.s+" "+l.why));
+ const t=l.s===200&&l.j.files.find(x=>+x.size>0),id=t?t.id:"1k2v8aooqFZbWatcLEWcxt-E46XwCNLsm",d=await G("drive/v3/files/"+id,{alt:"media"}); P(d.s===200&&d.n>0,"ダウンロードする："+(d.s===200?(d.n/1e6).toFixed(2)+"MB "+(t?t.name:"（曲がないので別の公開ファイルで確認）"):d.s+" "+(d.why||"")));
+ const n=await G("drive/v3/files/"+F,{fields:"name"},{referrerPolicy:"no-referrer"}); P(n.s===403,"キーの制限（ウェブサイト）："+(n.s===403?"かかっています":"かかっていません（"+n.s+"）"));
+ const y=await G("youtube/v3/videos",{part:"id",id:"x"}); P(/BLOCKED/.test(y.why),"キーの制限（API）："+(/BLOCKED/.test(y.why)?"かかっています":"確認できません（"+y.s+" "+y.why+"）"));
+ document.getElementById("e").textContent="確認が終わりました"; })();
+</script></body></html>
